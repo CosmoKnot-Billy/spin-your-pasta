@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spin Your Pasta</title>
+<meta name="claude:search" content="Two spinning wheels that pick a pasta shape and a sauce for restaurant guests. A toggle swaps in gluten-free pastas, and guests can tap items to leave them off a wheel. Warm trattoria styling, similar to Wheel of Names.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:ital,wght@0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light;--cream:#fbf5e9;--card:#fffdf8;--ink:#2b1d16;--muted:#76655a;--tomato:#b23a28;--basil:#2f5d3a;--line:#eadfcb}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;text-align:center;-webkit-tap-highlight-color:transparent}
+  header{padding:28px 16px 8px}
+  h1{font:700 clamp(2rem,8vw,3.2rem)/1.1 "Playfair Display",Georgia,serif;margin:0;color:var(--tomato)}
+  header p{margin:8px 0 0;font:italic 500 1.1rem "Playfair Display",Georgia,serif;color:var(--muted)}
+  main{max-width:980px;margin:0 auto;padding:12px 16px 40px}
+  button{font:inherit;cursor:pointer}
+  button:disabled{cursor:default;opacity:.55}
+  button:focus-visible{outline:3px solid var(--basil);outline-offset:2px}
+  .both{background:var(--tomato);color:#fff;border:0;border-radius:99px;padding:14px 34px;font-weight:700;font-size:1.15rem;margin:8px 0 16px;box-shadow:0 4px 0 #7d2619}
+  #result{min-height:104px;margin:0 auto 16px;max-width:560px;background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;justify-content:center}
+  #result small{text-transform:uppercase;letter-spacing:.14em;font-size:.72rem;color:var(--muted);font-weight:700}
+  #result strong{font:700 1.5rem/1.3 "Playfair Display",Georgia,serif}
+  #result.win{border:2px solid var(--basil);animation:pop .35s ease-out}
+  @keyframes pop{from{transform:scale(.95)}to{transform:scale(1)}}
+  #result em{font-size:.9rem;color:var(--muted);font-style:normal}
+  #result button{align-self:center;margin-top:10px;border:0;border-radius:99px;background:var(--basil);color:#fff;font-weight:700;padding:8px 20px}
+  #board{max-width:560px;margin:0 auto 16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+  #board h2{font-size:1.25rem;margin:0}
+  #board ol{display:inline-block;text-align:left;margin:8px 0;font-weight:700}
+  #board button{display:block;margin:0 auto;background:none;border:0;text-decoration:underline;color:var(--muted)}
+  .wheels{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+  section{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 14px;min-width:0}
+  h2{font:700 1.6rem "Playfair Display",Georgia,serif;margin:0 0 10px}
+  .bar{height:42px;display:flex;justify-content:center;align-items:center;margin-bottom:8px}
+  .toggle{display:inline-flex;background:var(--cream);border:1px solid var(--line);border-radius:99px;padding:3px}
+  .toggle button{border:0;background:none;border-radius:99px;padding:6px 16px;color:var(--muted);font-weight:700;font-size:.9rem}
+  .toggle button[aria-pressed=true]{background:var(--basil);color:#fff;opacity:1}
+  .wheel{position:relative;max-width:400px;margin:0 auto}
+  canvas{display:block;width:100%;aspect-ratio:1;touch-action:manipulation;cursor:pointer}
+  .pointer{position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:0;height:0;border:15px solid transparent;border-top:30px solid var(--ink);border-bottom:0;filter:drop-shadow(0 2px 2px #0004)}
+  .spin{margin:12px 0;border:2px solid var(--ink);background:none;color:var(--ink);border-radius:99px;padding:9px 24px;font-weight:700}
+  .hint{font-size:.82rem;color:var(--muted);margin:0 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .chips button{border:1px solid var(--line);background:var(--cream);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:.88rem}
+  .chips button[aria-pressed=false]{text-decoration:line-through;color:var(--muted);background:none;border-style:dashed}
+  footer{font-size:.85rem;color:var(--muted);padding:0 20px 32px;max-width:620px;margin:0 auto}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Spin Your Pasta</h1>
+  <p>Can't decide? Let the wheel be your chef.</p>
+</header>
+<main>
+  <button class="both" id="both">Spin both wheels</button>
+  <div id="result" aria-live="polite"></div>
+  <div id="board" hidden>
+    <h2>My three</h2>
+    <ol id="picks"></ol>
+    <button id="clear" type="button">Start over</button>
+  </div>
+  <div class="wheels">
+    <section>
+      <h2>Pasta</h2>
+      <div class="bar">
+        <div class="toggle" role="group" aria-label="Pasta type">
+          <button id="classic" aria-pressed="true">Classic</button>
+          <button id="gf" aria-pressed="false">Gluten-free</button>
+        </div>
+      </div>
+      <div class="wheel"><div class="pointer"></div><canvas id="pastaCanvas" role="img" aria-label="Pasta wheel"></canvas></div>
+      <button class="spin" id="spinPasta">Spin pasta</button>
+      <p class="hint">Tap a choice to leave it off the wheel.</p>
+      <div class="chips" id="pastaChips"></div>
+    </section>
+    <section>
+      <h2>Sauce</h2>
+      <div class="bar"></div>
+      <div class="wheel"><div class="pointer"></div><canvas id="sauceCanvas" role="img" aria-label="Sauce wheel"></canvas></div>
+      <button class="spin" id="spinSauce">Spin sauce</button>
+      <p class="hint">Tap a choice to leave it off the wheel.</p>
+      <div class="chips" id="sauceChips"></div>
+    </section>
+  </div>
+</main>
+<footer>Please tell your server about any allergy or dietary need, including gluten. Gluten-free pasta does not make a whole dish gluten-free: ask us about sauces and kitchen preparation. Ask about our vegan options!</footer>
+
+<script>
+/* ===== EDIT YOUR MENU HERE ===== */
+const MENU = {
+  title: "Spin Your Pasta",   // swap in the restaurant's name
+  classic:    ["Penne","Spaghetti","Linguini","Fettuccine","Tortellini","Capellini","Fusilli","Rigatoni","Gnocchi"],
+  glutenFree: ["Gnocchi","Fettuccine","Penne","Fusilli"],
+  // sauce name: description shown with the result
+  sauces: {
+    "Tomato": "Papa's famous tomato sauce",
+    "Marinara": "Fresh plum tomato sautéed in olive oil and garlic with fresh basil",
+    "Alfredo": "Luscious cream sauce with parmigiano cheese",
+    "Vodka": "Diced prosciutto and onions sautéed in olive oil and vodka in a smooth pink sauce",
+    "Pesto Cream": "Basil, pine nuts and parmigiano cheese in a cream sauce",
+    "Pesto Aglio Olio": "Basil, pine nuts, parmigiano cheese, olive oil and garlic",
+    "Arrabiata": "Diced prosciutto sautéed in our spicy marinara sauce",
+    "Puttanesca": "Capers, garlic and kalamata olives sautéed in our marinara sauce",
+    "Bolognese": "Classic Italian sauce with ground beef, slow cooked with a soffritto of onion and carrots",
+    "Creamy Carbonara": "Sautéed onions, bacon and mushrooms in an alfredo sauce (no eggs)",
+    "Aglio Olio": "Sautéed garlic in olive oil with parmigiano cheese",
+    "Pasta Luigi Sauce": "Sautéed ham and mushrooms in a creamy pink sauce"
+  }
+};
+/* =============================== */
+
+const COLORS = [["#b23a28","#fff"],["#f0c45a","#2b1d16"],["#2f5d3a","#fff"],["#f6e6c4","#2b1d16"],["#d9713c","#2b1d16"],["#6e2433","#fff"],["#a9bd7a","#2b1d16"]];
+const TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const off = new Set();          // items the guest has left off
+let glutenFree = false;
+let picks = [];
+try { picks = JSON.parse(sessionStorage.getItem("picks")) || []; } catch {}
+try { glutenFree = localStorage.getItem("gf") === "1"; } catch {}
+
+function randomInt(n){
+  const a = new Uint32Array(1), limit = Math.floor(2**32 / n) * n;
+  do crypto.getRandomValues(a); while (a[0] >= limit);
+  return a[0] % n;
+}
+
+function makeWheel(name, list){
+  const canvas = $(name + "Canvas"), ctx = canvas.getContext("2d");
+  const w = { angle:0, spinning:false, result:null, list };
+  w.items = () => w.list().filter(i => !off.has(i));
+
+  w.draw = () => {
+    const size = Math.round(canvas.clientWidth * (devicePixelRatio || 1));
+    if (!size) return;
+    if (canvas.width !== size) canvas.width = canvas.height = size;
+    const items = w.items(), n = items.length, r = size/2, step = TAU/n;
+    ctx.clearRect(0,0,size,size);
+    ctx.save(); ctx.translate(r,r); ctx.rotate(w.angle);
+    items.forEach((label,i) => {
+      let c = i % COLORS.length;
+      if (i === n-1 && c === 0 && n > 1) c = 3;   // no matching neighbours at the seam
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r*.97,i*step,(i+1)*step);
+      ctx.fillStyle = COLORS[c][0]; ctx.fill();
+      ctx.save(); ctx.rotate((i+.5)*step);
+      ctx.fillStyle = COLORS[c][1]; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      let px = size*.045;
+      do ctx.font = `700 ${px}px "DM Sans",sans-serif`;
+      while (ctx.measureText(label).width > r*.68 && (px -= 1) > 8);
+      ctx.fillText(label, r*.91, 0);
+      ctx.restore();
+    });
+    ctx.restore();
+    ctx.lineWidth = size*.022; ctx.strokeStyle = "#2b1d16";
+    ctx.beginPath(); ctx.arc(r,r,r*.97,0,TAU); ctx.stroke();
+    ctx.fillStyle = "#fffdf8"; ctx.lineWidth = size*.014;
+    ctx.beginPath(); ctx.arc(r,r,r*.16,0,TAU); ctx.fill(); ctx.stroke();
+  };
+
+  w.spin = () => new Promise(done => {
+    const items = w.items(), n = items.length, step = TAU/n;
+    const pick = randomInt(n);
+    const within = .15 + .7 * randomInt(1000)/1000;              // stop inside the slice, not on a line
+    const target = -Math.PI/2 - (pick + within)*step;            // pointer sits at 12 o'clock
+    const from = w.angle;
+    const turn = ((target - from) % TAU + TAU) % TAU + TAU*(reduced ? 0 : 5 + randomInt(3));
+    const dur = reduced ? 1 : 3800 + randomInt(900);
+    const t0 = performance.now();
+    w.spinning = true; w.result = null;
+    (function frame(now){
+      const t = Math.min(1, Math.max(0, (now - t0)/dur));
+      w.angle = from + turn * (1 - Math.pow(1-t, 4));
+      w.draw();
+      if (t < 1) return requestAnimationFrame(frame);
+      w.spinning = false; w.result = items[pick];
+      done();
+    })(t0);
+  });
+  return w;
+}
+
+const pasta = makeWheel("pasta", () => glutenFree ? MENU.glutenFree : MENU.classic);
+const sauce = makeWheel("sauce", () => Object.keys(MENU.sauces));
+
+function showResult(){
+  const box = $("result");
+  const p = pasta.result, s = sauce.result;
+  box.className = (p && s) ? "win" : "";
+  const [label, text] =
+    p && s ? ["Your pairing", `${p} + ${s}`] :
+    p ? ["Your pasta", `${p} — now spin a sauce`] :
+    s ? ["Your sauce", `${s} — now spin a pasta`] :
+    ["Ready when you are", "Spin to find your pairing"];
+  box.replaceChildren(
+    Object.assign(document.createElement("small"), {textContent:label}),
+    Object.assign(document.createElement("strong"), {textContent:text}));
+  if (s) box.append(Object.assign(document.createElement("em"), {textContent:MENU.sauces[s]}));
+  if (p && s && picks.length < 3) {
+    const pairing = `${glutenFree ? "Gluten-free " : ""}${p} + ${s}`;
+    const add = Object.assign(document.createElement("button"), {type:"button", textContent:`Save to my three (${picks.length}/3)`});
+    add.disabled = picks.includes(pairing);
+    if (add.disabled) add.textContent = `Saved (${picks.length}/3)`;
+    add.onclick = () => { picks.push(pairing); savePicks(); showResult(); };
+    box.append(add);
+  }
+}
+
+function savePicks(){
+  try { sessionStorage.setItem("picks", JSON.stringify(picks)); } catch {}
+  $("board").hidden = !picks.length;
+  $("picks").replaceChildren(...picks.map(t => Object.assign(document.createElement("li"), {textContent:t})));
+}
+
+function setBusy(){
+  const busy = pasta.spinning || sauce.spinning;
+  document.querySelectorAll("main button").forEach(b => b.disabled = busy);
+}
+
+async function spin(...wheels){
+  if (pasta.spinning || sauce.spinning) return;
+  const running = wheels.map(w => w.spin());
+  setBusy();
+  $("result").className = "";
+  $("result").replaceChildren(Object.assign(document.createElement("strong"), {textContent:"Spinning…"}));
+  await Promise.all(running);
+  setBusy(); showResult();   // showResult last: it sets the save button
+  if (pasta.result && sauce.result) $("result").scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"nearest"});
+}
+
+function renderChips(name, wheel){
+  $(name + "Chips").replaceChildren(...wheel.list().map(item => {
+    const b = Object.assign(document.createElement("button"), {textContent:item, type:"button"});
+    b.setAttribute("aria-pressed", !off.has(item));
+    b.onclick = () => {
+      if (!off.has(item) && wheel.items().length <= 2) return;   // a wheel needs two choices
+      off.has(item) ? off.delete(item) : off.add(item);
+      b.setAttribute("aria-pressed", !off.has(item));
+      wheel.result = null; wheel.draw(); showResult();
+    };
+    return b;
+  }));
+}
+
+function setPasta(gf){
+  glutenFree = gf;
+  try { localStorage.setItem("gf", gf ? "1" : "0"); } catch {}
+  $("gf").setAttribute("aria-pressed", gf);
+  $("classic").setAttribute("aria-pressed", !gf);
+  pasta.result = null; pasta.angle = 0;
+  renderChips("pasta", pasta); pasta.draw(); showResult();
+}
+
+$("title").textContent = document.title = MENU.title;
+$("classic").onclick = () => setPasta(false);
+$("gf").onclick = () => setPasta(true);
+$("spinPasta").onclick = $("pastaCanvas").onclick = () => spin(pasta);
+$("spinSauce").onclick = $("sauceCanvas").onclick = () => spin(sauce);
+$("both").onclick = () => spin(pasta, sauce);
+$("clear").onclick = () => { picks = []; savePicks(); showResult(); };
+savePicks();
+renderChips("sauce", sauce);
+setPasta(glutenFree);
+
+const redraw = () => { pasta.draw(); sauce.draw(); };
+new ResizeObserver(redraw).observe($("pastaCanvas"));
+document.fonts.ready.then(redraw);
+</script>
+</body>
+</html>
