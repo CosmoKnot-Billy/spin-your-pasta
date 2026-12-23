@@ -7,9 +7,10 @@
 <meta name="claude:search" content="Two spinning wheels that pick a pasta shape and a sauce for restaurant guests. A toggle swaps in gluten-free pastas, and guests can tap items to leave them off a wheel. Warm trattoria styling, similar to Wheel of Names.">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:ital,wght@0,700;1,500&display=swap" rel="stylesheet">
 <style>
-  :root{color-scheme:light;--cream:#fbf5e9;--card:#fffdf8;--ink:#2b1d16;--muted:#76655a;--tomato:#b23a28;--basil:#2f5d3a;--line:#eadfcb}
+  :root{color-scheme:light;--cream:#f4f5f0;--card:#ffffff;--ink:#2b1d16;--muted:#76655a;--tomato:#cd212a;--basil:#00763a;--line:#dcded4}
   *{box-sizing:border-box}
   body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;text-align:center;-webkit-tap-highlight-color:transparent}
+  body::before{content:"";display:block;height:14px;background:linear-gradient(90deg,#008c45 33.33%,#fff 33.33% 66.66%,#cd212a 66.66%)}
   header{padding:28px 16px 8px}
   h1{font:700 clamp(2rem,8vw,3.2rem)/1.1 "Playfair Display",Georgia,serif;margin:0;color:var(--tomato)}
   header p{margin:8px 0 0;font:italic 500 1.1rem "Playfair Display",Georgia,serif;color:var(--muted)}
@@ -17,7 +18,7 @@
   button{font:inherit;cursor:pointer}
   button:disabled{cursor:default;opacity:.55}
   button:focus-visible{outline:3px solid var(--basil);outline-offset:2px}
-  .both{background:var(--tomato);color:#fff;border:0;border-radius:99px;padding:14px 34px;font-weight:700;font-size:1.15rem;margin:8px 0 16px;box-shadow:0 4px 0 #7d2619}
+  .both{background:var(--tomato);color:#fff;border:0;border-radius:99px;padding:14px 34px;font-weight:700;font-size:1.15rem;margin:8px 0 16px;box-shadow:0 4px 0 #8f141b}
   #result{min-height:104px;margin:0 auto 16px;max-width:560px;background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;justify-content:center}
   #result small{text-transform:uppercase;letter-spacing:.14em;font-size:.72rem;color:var(--muted);font-weight:700}
   #result strong{font:700 1.5rem/1.3 "Playfair Display",Georgia,serif}
@@ -110,7 +111,7 @@ const MENU = {
 };
 /* =============================== */
 
-const COLORS = [["#b23a28","#fff"],["#f0c45a","#2b1d16"],["#2f5d3a","#fff"],["#f6e6c4","#2b1d16"],["#d9713c","#2b1d16"],["#6e2433","#fff"],["#a9bd7a","#2b1d16"]];
+const COLORS = [["#cd212a","#fff"],["#ffffff","#2b1d16"],["#00763a","#fff"]];   // Italian flag
 const TAU = Math.PI * 2;
 const $ = id => document.getElementById(id);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -140,7 +141,7 @@ function makeWheel(name, list){
     ctx.save(); ctx.translate(r,r); ctx.rotate(w.angle);
     items.forEach((label,i) => {
       let c = i % COLORS.length;
-      if (i === n-1 && c === 0 && n > 1) c = 3;   // no matching neighbours at the seam
+      if (i === n-1 && c === 0 && n > 1) c = 1;   // no matching neighbours at the seam
       ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r*.97,i*step,(i+1)*step);
       ctx.fillStyle = COLORS[c][0]; ctx.fill();
       ctx.save(); ctx.rotate((i+.5)*step);
@@ -154,7 +155,7 @@ function makeWheel(name, list){
     ctx.restore();
     ctx.lineWidth = size*.022; ctx.strokeStyle = "#2b1d16";
     ctx.beginPath(); ctx.arc(r,r,r*.97,0,TAU); ctx.stroke();
-    ctx.fillStyle = "#fffdf8"; ctx.lineWidth = size*.014;
+    ctx.fillStyle = "#ffffff"; ctx.lineWidth = size*.014;
     ctx.beginPath(); ctx.arc(r,r,r*.16,0,TAU); ctx.fill(); ctx.stroke();
   };
 

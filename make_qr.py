@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "https://cosmoknot-billy.github.io/spin-your-pasta/"
 HERE = pathlib.Path(__file__).parent
-INK, RED, GREEN, GOLD, CREAM, WHITE = "#2b1d16", "#b23a28", "#2f5d3a", "#f0c45a", "#fbf0d6", "#fffdf8"
+INK, RED, GREEN, GOLD, CREAM, WHITE = "#2b1d16", "#cd212a", "#00763a", "#ffffff", "#f4f5f0", "#ffffff"
 
 def font(size, weight="Bold"):
     f = ImageFont.truetype(str(HERE / "fonts/Playfair.ttf"), size)
@@ -32,8 +32,8 @@ def qr_image(px):
 def card():  # 4 x 6 inches at 300 dpi
     W, H = 1200, 1800
     im = Image.new("RGB", (W, H), CREAM); d = ImageDraw.Draw(im)
-    d.rectangle([40, 40, W-41, H-41], outline=RED, width=10)
-    d.rectangle([66, 66, W-67, H-67], outline=INK, width=3)
+    d.rectangle([40, 40, W-41, H-41], outline=GREEN, width=14)
+    d.rectangle([66, 66, W-67, H-67], outline=RED, width=8)
     def line(y, text, size, color, weight="Bold"):
         d.text((W/2, y), text, font=font(size, weight), fill=color, anchor="mm")
     line(230, "Can't Decide?", 124, RED, "Black")
